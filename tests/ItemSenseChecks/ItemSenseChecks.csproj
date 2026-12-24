@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <GameManagedPath Condition="'$(GameManagedPath)' == ''">C:\Steam Games\steamapps\common\Apocalypter\Apocalypter_Data\Managed</GameManagedPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\Core\SenseCategory.cs" Link="SenseCategory.cs" />
+    <Compile Include="..\..\src\Core\SenseMath.cs" Link="SenseMath.cs" />
+    <Compile Include="..\..\src\Game\ItemClassifier.cs" Link="ItemClassifier.cs" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedPath)\UnityEngine.CoreModule.dll" />
+  </ItemGroup>
+</Project>
