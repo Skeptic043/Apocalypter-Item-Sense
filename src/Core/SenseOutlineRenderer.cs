@@ -142,22 +142,10 @@ namespace ItemSense.Core
             }
         }
 
-        public void Render(
-            Camera cam,
-            List<SenseItem> items,
-            float[] alphas,
-            bool[] occluded,
-            Vector3 pulseOrigin,
-            float waveElapsed,
-            float waveSpeed,
-            float waveReach,
-            float waveStrength)
+        // Attaches the command buffer and enables depth texture before culling so _CameraDepthTexture
+        // is ready on the first rendered frame of a pulse.
+        public void PrepareCamera(Camera cam, bool wantOutlines, bool wantWave)
         {
-            bool wantOutlines = SenseConfig.OutlineEnabled.Value && items.Count > 0;
-            bool wantWave = SenseConfig.ShowPulseWave.Value
-                && waveStrength > 0f
-                && waveElapsed <= SenseMath.WaveVisibleSeconds(waveSpeed, waveReach, SenseConfig.PulseWaveTrail.Value);
-
             if (!cam || (!wantOutlines && !wantWave))
             {
                 Detach();
@@ -182,6 +170,32 @@ namespace ItemSense.Core
 
             EnsureAttached(cam);
             UpdateDepthMode(cam, (occlude && wantOutlines && !_usingFallback) || canWave);
+        }
+
+        public void Render(
+            Camera cam,
+            List<SenseItem> items,
+            float[] alphas,
+            bool[] occluded,
+            Vector3 pulseOrigin,
+            float waveElapsed,
+            float waveSpeed,
+            float waveReach,
+            float waveStrength)
+        {
+            bool wantOutlines = SenseConfig.OutlineEnabled.Value && items.Count > 0;
+            bool wantWave = SenseConfig.ShowPulseWave.Value
+                && waveStrength > 0f
+                && waveElapsed <= SenseMath.WaveVisibleSeconds(waveSpeed, waveReach, SenseConfig.PulseWaveTrail.Value);
+
+            PrepareCamera(cam, wantOutlines, wantWave);
+            if (_attachedCamera != cam || _commandBuffer == null)
+            {
+                return;
+            }
+
+            bool occlude = SenseConfig.OccludeBehindWalls.Value;
+            bool canWave = wantWave && !_usingFallback;
 
             _commandBuffer.Clear();
 

@@ -17,7 +17,7 @@ Press `I` to pulse. A wave sweeps outward from you, and items light up as it rea
 | Weapons | Red | Guns, melee weapons and grenades |
 | Ammo | Yellow | Ammo boxes and arrows |
 | Food | Green | Food, drink and meat |
-| Medical | Pink | Bandages, first aid kits and sanity pills |
+| Medical | Pink | Bandages, first aid kits, sanity pills and smokes |
 | Armor | Blue | Body armor and armor plates |
 | Gear | White | Flashlights, batteries, binoculars, camping gear, cassettes and nuts |
 | Fuel and liquids | Cyan | Fuel, oil and water |
@@ -25,7 +25,7 @@ Press `I` to pulse. A wave sweeps outward from you, and items light up as it rea
 | Vehicle parts | Orange | Loose vehicle parts |
 | Repair items | Teal | Repair boxes and toolboxes |
 | Carcasses | Maroon | Animal, mutant and human bodies |
-| General | Gray | Everything else, such as smokes, plants and trophies |
+| General | Gray | Everything else, such as plants and trophies |
 
 ## Configuration
 
@@ -55,7 +55,7 @@ Every group has its own color under `Colors` and can be turned off under `Catego
 | `Outline intensity` | `0.95` | Brightness of the outline, from 0.1 to 1.5 |
 | `Glow intensity` | `0.55` | Strength of the glow around the outline, from 0 to 2 |
 | `Inner tint` | `0.06` | Strength of the color over the item itself, from 0 to 0.7 |
-| `Occlude behind walls` | `false` | Hides items that are behind walls and other solid objects |
+| `Occlude behind walls` | `true` | Hides items that are behind walls and other solid objects |
 | `Occlusion depth bias` | `0.05` | Raise this if items on the ground flicker while `Occlude behind walls` is on, from 0 to 0.25 |
 | `Show name labels` | `true` | Shows item names |
 | `Show leader lines` | `true` | Draws a line from each label to its item |

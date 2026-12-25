@@ -18,7 +18,7 @@ namespace ItemSense.Game
         // Loose-detection keyword tables (only consulted when exact API and vanilla rules return General).
         private static readonly HashSet<string> LooseSkipTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "empty", "explode", "exploded", "explosion", "trophy"
+            "empty", "explode", "exploded", "explosion", "trophy", "bud", "plant"
         };
 
         private static readonly HashSet<string> LooseCarcassTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -30,7 +30,8 @@ namespace ItemSense.Game
         {
             "medkit", "medpack", "bandage", "bandages", "firstaid", "aidkit", "pills", "pill",
             "medicine", "syringe", "morphine", "painkiller", "painkillers", "antidote", "splint",
-            "tourniquet", "salve", "stim", "stimpack", "meds", "healthkit", "medbag"
+            "tourniquet", "salve", "stim", "stimpack", "meds", "healthkit", "medbag",
+            "cigar", "cigars", "cigarette", "cigarettes", "smoke", "smokes", "joint", "weed"
         };
 
         private static readonly HashSet<string> LooseArmorTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -130,7 +131,7 @@ namespace ItemSense.Game
                 return SenseCategory.Carcass;
             }
 
-            if (NameStartsWith(objectName, MedicalNames))
+            if (Has(fsmNames, "Smoke") || NameStartsWith(objectName, MedicalNames))
             {
                 return SenseCategory.Medical;
             }

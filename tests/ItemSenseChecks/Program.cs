@@ -153,7 +153,10 @@ internal static class Program
         AssertEqual(SenseCategory.Container, ItemClassifier.Classify("Rigidbody", new List<string> { "Capacity" }, "backpack_medium"), "backpack");
         AssertEqual(SenseCategory.Liquid, ItemClassifier.Classify("Rigidbody", new List<string> { "UseCan", "LiquidAmount" }, "Gasoline_Can"), "liquid");
         AssertEqual(SenseCategory.Food, ItemClassifier.Classify("Rigidbody", new List<string> { "Food" }, "Can_Beans"), "food");
-        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Untagged", new List<string> { "ID" }, "Cigar"), "general");
+        AssertEqual(SenseCategory.Medical, ItemClassifier.Classify("Rigidbody", new List<string> { "Smoke", "ID" }, "cigar"), "cigar is medical");
+        AssertEqual(SenseCategory.Medical, ItemClassifier.Classify("Rigidbody", new List<string> { "Smoke", "ID" }, "cigarette_bactrian"), "cigarette is medical");
+        AssertEqual(SenseCategory.Medical, ItemClassifier.Classify("Rigidbody", new List<string> { "Smoke", "ID" }, "weed_bag"), "weed is medical");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Untagged", new List<string> { "ID" }, "cigar_bud_item"), "cigar bud stays general");
     }
 
     private static void TestWaveTiming()
@@ -200,10 +203,13 @@ internal static class Program
         AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "alcohol_canister_empty", "Empty Canister"), "empty alcohol stays General");
         AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "grenade_explode"), "grenade_explode stays General");
         AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "blastlance_1_explode"), "blastlance_1_explode stays General");
-        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "weed_bag", "Weed"), "weed_bag stays General");
-        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "cigar", "Cigar"), "cigar stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "cigar_bud_item"), "cigar_bud_item stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "cigarette_bud"), "cigarette_bud stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "joint_bud"), "joint_bud stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "plant_tobacco", "Tobacco Plant"), "plant_tobacco stays General");
         AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "plant_weed", "Weed Plant"), "plant_weed stays General");
         AssertEqual(SenseCategory.General, ItemClassifier.Classify("vehPartRemoved", emptyFsms, "trophy_rifle"), "trophy stays General");
+        AssertEqual(SenseCategory.Medical, ItemClassifier.Classify("Untagged", emptyFsms, "Mod_Cigarettes", "Pack of Cigarettes"), "mod cigarettes -> Medical");
 
         // Modded items without vanilla tags or FSMs are classified loosely by prefab name, display name, or script hint.
         AssertEqual(SenseCategory.Medical, ItemClassifier.Classify("Untagged", emptyFsms, "Mod_Medkit2(Clone)"), "mod medkit");

@@ -3,6 +3,7 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using ItemSense.Core;
 using ItemSense.Game;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace ItemSense
@@ -12,7 +13,7 @@ namespace ItemSense
     {
         public const string PluginGuid = "com.skeptic043.apocalypter.itemsense";
         public const string PluginName = "Item Sense";
-        public const string PluginVersion = "0.2.0";
+        public const string PluginVersion = "0.2.2";
 
         internal static ManualLogSource Log { get; private set; }
 
@@ -30,6 +31,7 @@ namespace ItemSense
 
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
+            Camera.onPreRender += OnCameraPreRender;
 
             Scene active = SceneManager.GetActiveScene();
             if (active.IsValid())
@@ -47,6 +49,7 @@ namespace ItemSense
 
         private void OnDestroy()
         {
+            Camera.onPreRender -= OnCameraPreRender;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             Config.SettingChanged -= OnSettingChanged;
@@ -64,6 +67,11 @@ namespace ItemSense
         private void OnSceneUnloaded(Scene scene)
         {
             _controller?.Reset();
+        }
+
+        private void OnCameraPreRender(Camera cam)
+        {
+            _controller?.OnCameraPreRender(cam);
         }
 
         private void OnSettingChanged(object sender, SettingChangedEventArgs e)

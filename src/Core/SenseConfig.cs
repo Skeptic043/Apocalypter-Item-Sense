@@ -132,8 +132,8 @@ namespace ItemSense.Core
             InnerTint = config.Bind("Visuals", "Inner tint", 0.06f,
                 new ConfigDescription("Subtle translucent color wash across the item itself.",
                     new AcceptableValueRange<float>(0f, 0.7f)));
-            OccludeBehindWalls = config.Bind("Visuals", "Occlude behind walls", false,
-                "Opt-in line-of-sight mode: hide occluded items (both outline and label) behind walls and solid objects.");
+            OccludeBehindWalls = config.Bind("Visuals", "Occlude behind walls", true,
+                "Hide occluded items (both outline and label) behind walls and solid objects.");
             OcclusionDepthBias = config.Bind("Visuals", "Occlusion depth bias", 0.05f,
                 new ConfigDescription("Small forward depth margin when occlusion is enabled so flat ground items do not flicker.",
                     new AcceptableValueRange<float>(0f, 0.25f)));
@@ -173,7 +173,7 @@ namespace ItemSense.Core
             ShowContainers = config.Bind("Categories", "Show backpacks and storage", true, "Highlight backpacks, crates, and boxes.");
             ShowVehicleParts = config.Bind("Categories", "Show loose vehicle parts", true, "Highlight detached vehicle parts.");
             ShowRepair = config.Bind("Categories", "Show repair items", true, "Highlight repair boxes and toolboxes.");
-            ShowMedical = config.Bind("Categories", "Show medical", true, "Highlight bandages, first aid kits, and pills.");
+            ShowMedical = config.Bind("Categories", "Show medical", true, "Highlight bandages, first aid kits, pills, and smokes.");
             ShowArmor = config.Bind("Categories", "Show armor", true, "Highlight body armor and armor plates.");
             ShowGear = config.Bind("Categories", "Show gear", true, "Highlight flashlights, batteries, camping gear, cassettes, and nuts.");
             ShowCarcasses = config.Bind("Categories", "Show carcasses", true, "Highlight animal and mutant carcasses.");
@@ -182,7 +182,7 @@ namespace ItemSense.Core
             ColorWeapons = config.Bind("Colors", "Weapons", (Color)new Color32(0xFF, 0x3B, 0x3B, 255), "Outline and label color for weapons and grenades.");
             ColorAmmo = config.Bind("Colors", "Ammo", (Color)new Color32(0xFF, 0xDD, 0x1F, 255), "Outline and label color for ammo.");
             ColorFood = config.Bind("Colors", "Food", (Color)new Color32(0x5F, 0xE0, 0x4A, 255), "Outline and label color for food and drink.");
-            ColorMedical = config.Bind("Colors", "Medical", (Color)new Color32(0xFF, 0x85, 0xC8, 255), "Outline and label color for bandages, first aid kits, and pills.");
+            ColorMedical = config.Bind("Colors", "Medical", (Color)new Color32(0xFF, 0x85, 0xC8, 255), "Outline and label color for bandages, first aid kits, pills, and smokes.");
             ColorArmor = config.Bind("Colors", "Armor", (Color)new Color32(0x3F, 0x82, 0xFF, 255), "Outline and label color for body armor and armor plates.");
             ColorGear = config.Bind("Colors", "Gear", (Color)new Color32(0xFF, 0xFF, 0xFF, 255), "Outline and label color for flashlights, batteries, camping gear, cassettes, and nuts.");
             ColorLiquids = config.Bind("Colors", "Fuel and liquids", (Color)new Color32(0x3D, 0xDC, 0xFF, 255), "Outline and label color for fuel, oil, and water.");

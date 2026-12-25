@@ -24,6 +24,7 @@ namespace ItemSense.Core
         private bool[] _occluded = new bool[64];
 
         private bool _pulseActive;
+        private bool _hasRenderOrigin;
         private float _pulseElapsed;
         private float _pulseMaxRadius;
         private Vector3 _pulseOrigin;
@@ -77,14 +78,11 @@ namespace ItemSense.Core
                 return;
             }
 
-            Vector3 camPos = cam.transform.position;
-            _pulseOrigin = camPos;
-
+            Vector3 scanOrigin = _hasRenderOrigin ? _pulseOrigin : cam.transform.position;
             _pulseElapsed += dt;
             _rescanTimer += dt;
 
             float waveSpeed = Mathf.Max(1f, SenseConfig.WaveSpeed.Value);
-            float waveFadeWidth = SenseMath.WaveFadeWidth(SenseConfig.WaveFadeWidth.Value, _pulseMaxRadius);
             float waveReach = SenseMath.WaveReach(_pulseMaxRadius);
             float waveTime = SenseMath.WaveArrivalSeconds(_pulseMaxRadius, waveSpeed, waveReach);
             float holdEnd = waveTime + SenseConfig.HoldDuration.Value;
@@ -98,15 +96,11 @@ namespace ItemSense.Core
             }
 
             // Rescan as the player moves so items entering/leaving range are added or dropped dynamically.
-            if (_rescanTimer >= RescanIntervalSeconds || (camPos - _lastScanPos).sqrMagnitude >= RescanMoveDistSqr)
+            if (_rescanTimer >= RescanIntervalSeconds || (scanOrigin - _lastScanPos).sqrMagnitude >= RescanMoveDistSqr)
             {
-                RescanAt(camPos);
+                RescanAt(scanOrigin);
             }
 
-            float waveRadius = SenseMath.WaveRadiusAt(_pulseElapsed, waveSpeed, waveReach);
-            bool checkOcclusion = SenseConfig.OccludeBehindWalls.Value;
-
-            EnsureBuffers(_activeItems.Count);
             for (int i = _activeItems.Count - 1; i >= 0; i--)
             {
                 if (!_provider.IsItemStillValid(_activeItems[i]))
@@ -115,6 +109,53 @@ namespace ItemSense.Core
                 }
             }
 
+            float waveStrength = Mathf.Clamp01((totalDuration - _pulseElapsed) / 0.4f);
+            bool wantOutlines = SenseConfig.OutlineEnabled.Value && _activeItems.Count > 0;
+            bool wantWave = SenseConfig.ShowPulseWave.Value
+                && waveStrength > 0f
+                && _pulseElapsed <= SenseMath.WaveVisibleSeconds(waveSpeed, waveReach, SenseConfig.PulseWaveTrail.Value);
+            _outlineRenderer.PrepareCamera(cam, wantOutlines, wantWave);
+        }
+
+        // Runs right before Camera.main renders (after LateUpdate and Camera.onPreCull), so both
+        // the wave shader and 2D screen-space labels match any camera mod that overrides camera
+        // transforms or worldToCameraMatrix (such as 3rd-person chase cameras).
+        public void OnCameraPreRender(Camera cam)
+        {
+            if (!_pulseActive || !cam || cam != Camera.main)
+            {
+                return;
+            }
+
+            float waveSpeed = Mathf.Max(1f, SenseConfig.WaveSpeed.Value);
+            float waveFadeWidth = SenseMath.WaveFadeWidth(SenseConfig.WaveFadeWidth.Value, _pulseMaxRadius);
+            float waveReach = SenseMath.WaveReach(_pulseMaxRadius);
+            float waveTime = SenseMath.WaveArrivalSeconds(_pulseMaxRadius, waveSpeed, waveReach);
+            float holdEnd = waveTime + SenseConfig.HoldDuration.Value;
+            float fadeDuration = Mathf.Max(0.1f, SenseConfig.FadeOutDuration.Value);
+            float totalDuration = holdEnd + fadeDuration;
+
+            if (_pulseElapsed >= totalDuration)
+            {
+                return;
+            }
+
+            Vector3 renderCamPos = cam.cameraToWorldMatrix.MultiplyPoint3x4(Vector3.zero);
+            _pulseOrigin = renderCamPos;
+            _hasRenderOrigin = true;
+
+            float waveRadius = SenseMath.WaveRadiusAt(_pulseElapsed, waveSpeed, waveReach);
+            bool checkOcclusion = SenseConfig.OccludeBehindWalls.Value;
+
+            for (int i = _activeItems.Count - 1; i >= 0; i--)
+            {
+                if (!_activeItems[i].Transform)
+                {
+                    _activeItems.RemoveAt(i);
+                }
+            }
+
+            EnsureBuffers(_activeItems.Count);
             for (int i = 0; i < _activeItems.Count; i++)
             {
                 SenseItem item = _activeItems[i];
@@ -126,7 +167,7 @@ namespace ItemSense.Core
                     continue;
                 }
 
-                float liveDist = Vector3.Distance(camPos, item.Transform.position);
+                float liveDist = Vector3.Distance(renderCamPos, item.Transform.position);
                 _camDistances[i] = liveDist;
 
                 if (liveDist > _pulseMaxRadius)
@@ -160,8 +201,8 @@ namespace ItemSense.Core
                 {
                     Vector3 anchor = item.GetWorldAnchor();
                     Vector3 center = item.Transform.position;
-                    _occluded[i] = IsPointOccluded(camPos, anchor, item.Transform)
-                        && IsPointOccluded(camPos, center, item.Transform);
+                    _occluded[i] = IsPointOccluded(renderCamPos, anchor, item.Transform)
+                        && IsPointOccluded(renderCamPos, center, item.Transform);
                 }
                 else
                 {
@@ -169,7 +210,7 @@ namespace ItemSense.Core
                 }
             }
 
-            _outlineRenderer.Render(cam, _activeItems, _alphas, _occluded, _pulseOrigin, _pulseElapsed, waveSpeed, waveReach,
+            _outlineRenderer.Render(cam, _activeItems, _alphas, _occluded, renderCamPos, _pulseElapsed, waveSpeed, waveReach,
                 Mathf.Clamp01((totalDuration - _pulseElapsed) / 0.4f));
             _overlay.Render(cam, _activeItems, _alphas, _camDistances, _occluded);
         }
@@ -257,6 +298,7 @@ namespace ItemSense.Core
 
             _provider.Reset();
             _pulseOrigin = cam.transform.position;
+            _hasRenderOrigin = false;
             _pulseMaxRadius = SenseConfig.Radius.Value;
             _pulseElapsed = 0f;
             _pulseActive = true;
@@ -268,6 +310,7 @@ namespace ItemSense.Core
         private void EndPulse(bool startCooldown)
         {
             _pulseActive = false;
+            _hasRenderOrigin = false;
             _pulseElapsed = 0f;
             _rescanTimer = 0f;
             _activeItems.Clear();
