@@ -80,15 +80,11 @@ namespace ItemSense.Core
             Vector3 camPos = cam.transform.position;
             _pulseOrigin = camPos;
 
-            // Pause pulse decay and rescans while Configuration Manager is open so live edits stay steady.
-            if (!configOpen)
-            {
-                _pulseElapsed += dt;
-                _rescanTimer += dt;
-            }
+            _pulseElapsed += dt;
+            _rescanTimer += dt;
 
             float waveSpeed = Mathf.Max(1f, SenseConfig.WaveSpeed.Value);
-            float waveFadeWidth = SenseConfig.WaveFadeWidth.Value;
+            float waveFadeWidth = SenseMath.WaveFadeWidth(SenseConfig.WaveFadeWidth.Value, _pulseMaxRadius);
             float waveReach = SenseMath.WaveReach(_pulseMaxRadius);
             float waveTime = SenseMath.WaveArrivalSeconds(_pulseMaxRadius, waveSpeed, waveReach);
             float holdEnd = waveTime + SenseConfig.HoldDuration.Value;
@@ -102,7 +98,7 @@ namespace ItemSense.Core
             }
 
             // Rescan as the player moves so items entering/leaving range are added or dropped dynamically.
-            if (!configOpen && (_rescanTimer >= RescanIntervalSeconds || (camPos - _lastScanPos).sqrMagnitude >= RescanMoveDistSqr))
+            if (_rescanTimer >= RescanIntervalSeconds || (camPos - _lastScanPos).sqrMagnitude >= RescanMoveDistSqr)
             {
                 RescanAt(camPos);
             }
@@ -131,7 +127,6 @@ namespace ItemSense.Core
                 }
 
                 float liveDist = Vector3.Distance(camPos, item.Transform.position);
-                item.ScanDistance = liveDist;
                 _camDistances[i] = liveDist;
 
                 if (liveDist > _pulseMaxRadius)

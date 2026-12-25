@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ItemSense;
 using ItemSense.Core;
 using ItemSense.Game;
 
@@ -19,6 +20,8 @@ internal static class Program
         CheckLabelAntiOverlap();
         CheckClassifierAndBoltedParts();
         CheckItemGroups();
+        CheckLooseDetection();
+        CheckPublicApi();
 
         if (_failures > 0)
         {
@@ -160,6 +163,17 @@ internal static class Program
         AssertClose(10f, SenseMath.WaveRadiusAt(arrival, 28f, reach), 0.01f, "wave reaches the scan radius when it says it does");
         AssertTrue(SenseMath.WaveRadiusAt(60f, 28f, reach) <= reach, "wave never passes its reach");
         AssertTrue(SenseMath.WaveVisibleSeconds(28f, reach, 1.6f) > arrival + 1.6f, "trail outlasts the sweep of the scan radius");
+
+        // The last echo ring follows the front by 0.86 s, even on the shortest, fastest pulse.
+        float shortReach = SenseMath.WaveReach(5f);
+        float dissolved = SenseMath.WaveArrivalSeconds(shortReach * 0.95f, 100f, shortReach);
+        AssertTrue(SenseMath.WaveVisibleSeconds(100f, shortReach, 0.2f) > dissolved + 0.86f, "last echo ring finishes");
+
+        // Items at the edge of a small scan still light up fully with the widest fade.
+        float fade = SenseMath.WaveFadeWidth(12f, 5f);
+        float settled = SenseMath.WaveRadiusAt(2f, 28f, shortReach);
+        AssertClose(1f, SenseMath.ComputeWaveAlpha(5f, settled, fade, 2f, 5f, 1.5f), 0.0001f, "edge item fully lit");
+        AssertClose(3.5f, SenseMath.WaveFadeWidth(3.5f, 10f), 0.0001f, "default fade width unchanged");
     }
     private static void CheckItemGroups()
     {
@@ -175,6 +189,115 @@ internal static class Program
         AssertEqual(SenseCategory.General, ItemClassifier.Classify("vehPartRemoved", new List<string> { "Attach" }, "trophy_buzzgut"), "trophy_buzzgut");
         AssertEqual(SenseCategory.Repair, ItemClassifier.Classify("Rigidbody", new List<string> { "ItemName" }, "Toolbox"), "Toolbox");
         AssertEqual(SenseCategory.Weapon, ItemClassifier.Classify("Rigidbody", new List<string> { "Ammo", "Explosion" }, "grenade"), "grenade");
+    }
+
+    private static void CheckLooseDetection()
+    {
+        var emptyFsms = new List<string>();
+
+        // Vanilla General items must stay General under loose detection.
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "dogfood_can_empty", "Empty Can"), "empty dogfood stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "alcohol_canister_empty", "Empty Canister"), "empty alcohol stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "grenade_explode"), "grenade_explode stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "blastlance_1_explode"), "blastlance_1_explode stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "weed_bag", "Weed"), "weed_bag stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "cigar", "Cigar"), "cigar stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("Rigidbody", emptyFsms, "plant_weed", "Weed Plant"), "plant_weed stays General");
+        AssertEqual(SenseCategory.General, ItemClassifier.Classify("vehPartRemoved", emptyFsms, "trophy_rifle"), "trophy stays General");
+
+        // Modded items without vanilla tags or FSMs are classified loosely by prefab name, display name, or script hint.
+        AssertEqual(SenseCategory.Medical, ItemClassifier.Classify("Untagged", emptyFsms, "Mod_Medkit2(Clone)"), "mod medkit");
+        AssertEqual(SenseCategory.Medical, ItemClassifier.Classify("Untagged", emptyFsms, "CustomItem_04", "Military First Aid Kit"), "mod display name first aid");
+        AssertEqual(SenseCategory.Ammo, ItemClassifier.Classify("Untagged", emptyFsms, "Mod_Shotgun_Shells"), "shotgun shells -> Ammo");
+        AssertEqual(SenseCategory.Ammo, ItemClassifier.Classify("Untagged", emptyFsms, "CustomRifleAmmo"), "rifle ammo -> Ammo");
+        AssertEqual(SenseCategory.Weapon, ItemClassifier.Classify("Untagged", emptyFsms, "Mod_9mmPistol(Clone)"), "9mm pistol -> Weapon");
+        AssertEqual(SenseCategory.Ammo, ItemClassifier.Classify("Untagged", emptyFsms, "Mod_9mmBox"), "9mm box -> Ammo");
+        AssertEqual(SenseCategory.Armor, ItemClassifier.Classify("Untagged", emptyFsms, "KevlarVest_Heavy"), "kevlar vest -> Armor");
+        AssertEqual(SenseCategory.Repair, ItemClassifier.Classify("Untagged", emptyFsms, "Custom_RepairKit"), "repair kit -> Repair");
+        AssertEqual(SenseCategory.Gear, ItemClassifier.Classify("Untagged", emptyFsms, "Camp_Sleeping_Bag"), "sleeping bag -> Gear");
+        AssertEqual(SenseCategory.Gear, ItemClassifier.Classify("Untagged", emptyFsms, "Mod_FlashlightPro"), "flashlight -> Gear");
+        AssertEqual(SenseCategory.Container, ItemClassifier.Classify("Untagged", emptyFsms, "TacticalBackpack"), "backpack -> Container");
+        AssertEqual(SenseCategory.Liquid, ItemClassifier.Classify("Untagged", emptyFsms, "Jerrycan_Diesel"), "diesel jerrycan -> Liquid");
+        AssertEqual(SenseCategory.VehiclePart, ItemClassifier.Classify("Untagged", emptyFsms, "ModdedV8Engine"), "engine -> VehiclePart");
+        AssertEqual(SenseCategory.Food, ItemClassifier.Classify("Untagged", emptyFsms, "Soda_Bottle"), "soda bottle -> Food");
+        AssertEqual(SenseCategory.Food, ItemClassifier.Classify("Untagged", emptyFsms, "MRE_Ration_Pack"), "MRE ration -> Food");
+        AssertEqual(SenseCategory.Carcass, ItemClassifier.Classify("Untagged", emptyFsms, "MutantCorpse_01"), "corpse -> Carcass");
+
+        // Custom script type-name fallback for generically named modded prefabs.
+        AssertEqual(SenseCategory.Medical, ItemClassifier.Classify("Untagged", emptyFsms, "ModItem_01", "Item 01", new[] { "CustomStimpackBehaviour" }), "script hint -> Medical");
+        // Skip tokens still override custom script hints.
+        AssertEqual(SenseCategory.General, ItemClassifier.ClassifyLoose("mod_can_empty", "Empty Can", null, new[] { "LiquidCanBehaviour" }), "empty overrides script hint");
+        AssertEqual(SenseCategory.General, ItemClassifier.ClassifyLoose("trophy_custom", "Boss Trophy", null, new[] { "WeaponMount" }), "trophy overrides script hint");
+        // Punctuated and spaced calibers.
+        AssertEqual(SenseCategory.Ammo, ItemClassifier.Classify("Untagged", emptyFsms, "Mod_5.56mm_Box"), "5.56mm box -> Ammo");
+        AssertEqual(SenseCategory.Ammo, ItemClassifier.Classify("Untagged", emptyFsms, "Mod_12_Gauge"), "12 gauge -> Ammo");
+    }
+
+    private static void CheckPublicApi()
+    {
+        ItemSenseRegistry.ClearForTests();
+
+        AssertEqual(12, ItemSenseApi.GetGroupNames().Length, "12 built-in groups");
+        AssertTrue(ItemSenseApi.IsValidGroup(ItemSenseApi.Weapons), "Weapons constant valid");
+        AssertTrue(ItemSenseApi.IsValidGroup("fuel and liquids"), "case-insensitive group valid");
+        AssertTrue(ItemSenseApi.IsValidGroup("VehiclePart"), "enum alias valid");
+        AssertTrue(!ItemSenseApi.IsValidGroup("NotARealGroup"), "unknown group rejected");
+        AssertTrue(!ItemSenseApi.RegisterItem("bad_item", "NotARealGroup"), "RegisterItem rejects unknown group");
+        AssertTrue(!ItemSenseApi.RegisterPrefix("bad_", "CustomNewGroup"), "RegisterPrefix rejects custom groups");
+
+        int v0 = ItemSenseRegistry.Version;
+        AssertTrue(ItemSenseApi.RegisterItem("mod_special(Clone)", ItemSenseApi.Medical, "Super Medkit"), "RegisterItem succeeds");
+        AssertTrue(ItemSenseRegistry.Version > v0, "registration bumps version");
+        AssertTrue(ItemSenseRegistry.TryMatchName("mod_special(Clone)", out SenseCategory cat, out string disp), "exact match hits");
+        AssertEqual(SenseCategory.Medical, cat, "exact match category");
+        AssertEqual("Super Medkit", disp, "exact match display name");
+        AssertTrue(ItemSenseRegistry.TryMatchName("MOD_SPECIAL", out cat, out disp), "case-insensitive without Clone");
+        AssertEqual(SenseCategory.Medical, cat, "case-insensitive category");
+
+        // Longer prefix overrides shorter prefix; exact item overrides prefix.
+        AssertTrue(ItemSenseApi.RegisterPrefix("mod_", ItemSenseApi.Gear), "short prefix registered");
+        AssertTrue(ItemSenseApi.RegisterPrefix("mod_gun_", ItemSenseApi.Weapons), "long prefix registered");
+        AssertTrue(ItemSenseRegistry.TryMatchName("mod_gun_ak(Clone)", out cat, out _), "long prefix matches");
+        AssertEqual(SenseCategory.Weapon, cat, "long prefix wins over short");
+        AssertTrue(ItemSenseRegistry.TryMatchName("mod_compass", out cat, out _), "short prefix matches");
+        AssertEqual(SenseCategory.Gear, cat, "short prefix category");
+        AssertTrue(ItemSenseRegistry.TryMatchName("mod_special", out cat, out _), "exact still wins over prefix");
+        AssertEqual(SenseCategory.Medical, cat, "exact beats prefix");
+
+        // IgnoreItem overrides exact registration and can be removed.
+        AssertTrue(ItemSenseRegistry.IsIgnoreToken("Ignore"), "IsIgnoreToken recognizes Ignore");
+        AssertTrue(ItemSenseRegistry.IsIgnoreToken("none"), "IsIgnoreToken recognizes none");
+        AssertTrue(!ItemSenseRegistry.IsIgnoreToken("Weapons"), "IsIgnoreToken rejects group");
+        AssertTrue(ItemSenseApi.IgnoreItem("mod_special"), "IgnoreItem succeeds");
+        AssertTrue(ItemSenseRegistry.HasIgnoredItems, "HasIgnoredItems true");
+        AssertTrue(ItemSenseRegistry.IsIgnored("mod_special(Clone)"), "IsIgnored matches with Clone");
+        AssertTrue(!ItemSenseRegistry.TryMatchName("mod_special", out _, out _), "IgnoreItem clears exact rule");
+        AssertTrue(ItemSenseApi.UnignoreItem("mod_special"), "UnignoreItem succeeds");
+        AssertTrue(!ItemSenseRegistry.HasIgnoredItems, "HasIgnoredItems false");
+        AssertTrue(!ItemSenseRegistry.IsIgnored("mod_special"), "no longer ignored");
+
+        // UnregisterItem removes exact rule cleanly.
+        AssertTrue(ItemSenseApi.RegisterItem("temp_mod_item", ItemSenseApi.Repair), "register temp item");
+        AssertTrue(ItemSenseApi.UnregisterItem("temp_mod_item(Clone)"), "UnregisterItem removes with Clone");
+        AssertTrue(!ItemSenseApi.UnregisterItem("temp_mod_item"), "second UnregisterItem returns false");
+        AssertTrue(!ItemSenseRegistry.TryMatchName("temp_mod_item", out _, out _), "temp item no longer matched");
+
+        // Unregister cleans up cleanly.
+        AssertTrue(ItemSenseApi.UnregisterPrefix("mod_gun_"), "UnregisterPrefix succeeds");
+        AssertTrue(ItemSenseRegistry.TryMatchName("mod_gun_ak", out cat, out _), "falls back to short prefix");
+        AssertEqual(SenseCategory.Gear, cat, "fallback prefix category");
+        AssertTrue(ItemSenseApi.UnregisterPrefix("mod_"), "remove short prefix");
+        AssertTrue(!ItemSenseRegistry.TryMatchName("mod_gun_ak", out _, out _), "no prefix left");
+
+        // Classifier register/unregister without crashing on duplicates or nulls.
+        Func<UnityEngine.GameObject, string> cb = _ => ItemSenseApi.Ammo;
+        AssertTrue(ItemSenseApi.RegisterClassifier(cb), "RegisterClassifier succeeds");
+        AssertTrue(!ItemSenseApi.RegisterClassifier(cb), "duplicate RegisterClassifier returns false");
+        AssertTrue(ItemSenseRegistry.HasClassifiers, "HasClassifiers true");
+        AssertTrue(ItemSenseApi.UnregisterClassifier(cb), "UnregisterClassifier succeeds");
+        AssertTrue(!ItemSenseRegistry.HasClassifiers, "HasClassifiers false after unregister");
+
+        ItemSenseRegistry.ClearForTests();
     }
 
     private static void AssertTrue(bool cond, string label)

@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace ItemSense.Core
@@ -5,6 +6,9 @@ namespace ItemSense.Core
     // Plays the synthesized pulse (no bundled game audio assets).
     internal sealed class SenseAudio
     {
+        // Generated in the background from startup so the first pulse does not hitch.
+        private readonly Task<float[]> _pulseSamples = Task.Run(PulseSynth.BuildPulse);
+
         private GameObject _audioGo;
         private AudioSource _source;
         private AudioClip _pulseClip;
@@ -76,9 +80,9 @@ namespace ItemSense.Core
             }
         }
 
-        private static AudioClip BuildPulseClip()
+        private AudioClip BuildPulseClip()
         {
-            float[] samples = PulseSynth.BuildPulse();
+            float[] samples = _pulseSamples.Result;
             AudioClip clip = AudioClip.Create("ItemSense_Pulse", samples.Length / PulseSynth.Channels,
                 PulseSynth.Channels, PulseSynth.SampleRate, false);
             clip.SetData(samples, 0);

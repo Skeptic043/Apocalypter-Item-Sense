@@ -98,8 +98,8 @@ namespace ItemSense.Core
             bool[] occluded)
         {
             bool showLabels = SenseConfig.ShowLabels.Value;
-            bool showLines = SenseConfig.ShowLeaderLines.Value;
-            if ((!showLabels && !showLines) || !cam || items.Count == 0)
+            bool showLines = showLabels && SenseConfig.ShowLeaderLines.Value;
+            if (!showLabels || !cam || items.Count == 0)
             {
                 HideAll();
                 return;
@@ -284,10 +284,7 @@ namespace ItemSense.Core
             }
 
             // Push overlapping pills vertically apart while leader lines stay pinned to true item anchors.
-            if (showLabels)
-            {
-                SenseMath.ResolveLabelOverlaps(_layoutRects, count, screenH, gapPx: 4f);
-            }
+            SenseMath.ResolveLabelOverlaps(_layoutRects, count, screenH, gapPx: 4f);
 
             for (int r = 0; r < count; r++)
             {
@@ -310,7 +307,7 @@ namespace ItemSense.Core
 
                 w.PillRect.sizeDelta = new Vector2(lr.Width, lr.Height);
                 w.PillRect.anchoredPosition = new Vector2(lr.X, lr.Y);
-                w.PillRect.gameObject.SetActive(showLabels);
+                w.PillRect.gameObject.SetActive(true);
 
                 w.PillImage.color = new Color(0.05f, 0.06f, 0.08f, 0.76f * cand.Alpha);
                 w.AccentImage.color = col;

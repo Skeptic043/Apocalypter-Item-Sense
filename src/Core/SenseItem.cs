@@ -10,7 +10,6 @@ namespace ItemSense.Core
         public string DisplayName;
         public SenseCategory Category;
         public Color Color;
-        public float ScanDistance;
         public float DiscoveredAt = -1f;
 
         public Vector3 GetWorldAnchor()

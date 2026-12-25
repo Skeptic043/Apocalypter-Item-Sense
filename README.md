@@ -38,8 +38,8 @@ Every group has its own color under `Colors` and can be turned off under `Catego
 | `Enabled` | `true` | Turns the mod on or off |
 | `Pulse shortcut` | `I` | Key or key combination that sends a pulse |
 | `Scan radius (meters)` | `10` | How far away items are found, from 5 to 60 |
-| `Wave speed (m/s)` | `28` | How fast the wave launches, from 8 to 100. It slows down as it travels |
-| `Wave fade width (meters)` | `3.5` | How gradually items light up as the wave reaches them, from 0.5 to 12 |
+| `Wave speed (m/s)` | `35` | How fast the wave launches, from 8 to 100. It slows down as it travels |
+| `Wave fade width (meters)` | `3.5` | How gradually items light up as the wave reaches them, from 0.5 to 12. Uses at most half the scan radius |
 | `Hold duration (seconds)` | `4.5` | How long items stay highlighted, from 1 to 20 |
 | `Fade out duration (seconds)` | `1.5` | How long highlights take to fade, from 0.25 to 6 |
 | `Cooldown (seconds)` | `0.5` | Wait between pulses, from 0 to 15 |
@@ -70,7 +70,7 @@ Every group has its own color under `Colors` and can be turned off under `Catego
 
 ## Compatibility
 
-No known incompatibilities.
+No known incompatibilities. Items added by other mods on the game's pickup layer are detected automatically, and mod authors can assign custom items to any group through the [Mod API](https://github.com/Skeptic043/Apocalypter-Item-Sense/blob/main/API.md).
 
 ## Credits
 
@@ -82,4 +82,4 @@ AI was used to write all of the code in this project. The original concept, desi
 
 ## Links
 
-[Report an issue](https://github.com/Skeptic043/Apocalypter-Item-Sense/issues) · [Source code](https://github.com/Skeptic043/Apocalypter-Item-Sense) · [Release notes](https://github.com/Skeptic043/Apocalypter-Item-Sense/blob/main/CHANGELOG.md) · [Build instructions](https://github.com/Skeptic043/Apocalypter-Item-Sense/blob/main/BUILDING.md) · [License](https://github.com/Skeptic043/Apocalypter-Item-Sense/blob/main/LICENSE) · [Support on Ko-fi](https://ko-fi.com/skeptic043) · skeptic043
+[Report an issue](https://github.com/Skeptic043/Apocalypter-Item-Sense/issues) · [Source code](https://github.com/Skeptic043/Apocalypter-Item-Sense) · [Release notes](https://github.com/Skeptic043/Apocalypter-Item-Sense/blob/main/CHANGELOG.md) · [Mod API](https://github.com/Skeptic043/Apocalypter-Item-Sense/blob/main/API.md) · [Build instructions](https://github.com/Skeptic043/Apocalypter-Item-Sense/blob/main/BUILDING.md) · [License](https://github.com/Skeptic043/Apocalypter-Item-Sense/blob/main/LICENSE) · [Support on Ko-fi](https://ko-fi.com/skeptic043) · skeptic043

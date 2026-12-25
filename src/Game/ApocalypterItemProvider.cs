@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HutongGames.PlayMaker;
 using ItemSense.Core;
@@ -17,22 +18,30 @@ namespace ItemSense.Game
         private readonly HashSet<int> _seenIds = new HashSet<int>();
         private readonly HashSet<string> _fsmNameScratch = new HashSet<string>();
         private readonly Dictionary<int, SenseItem> _itemCache = new Dictionary<int, SenseItem>(128);
+        private readonly HashSet<int> _skippedIds = new HashSet<int>();
+        private readonly List<RegisteredObjectRule> _registeredObjectsScratch = new List<RegisteredObjectRule>(16);
+        private readonly List<int> _staleObjectIdsScratch = new List<int>(8);
+        private readonly List<Func<GameObject, string>> _classifiersScratch = new List<Func<GameObject, string>>(8);
+        private readonly List<MonoBehaviour> _behaviourScratch = new List<MonoBehaviour>(16);
+        private readonly List<string> _scriptHintScratch = new List<string>(8);
 
         private bool _inGameScene;
         private FsmGameObject _heldItemVar;
+        private int _lastRegistryVersion = -1;
 
         public void OnSceneLoaded(Scene scene)
         {
             _inGameScene = scene.name == GameSceneName;
             _heldItemVar = null;
             _itemCache.Clear();
+            _skippedIds.Clear();
 
             if (!_inGameScene)
             {
                 return;
             }
 
-            PlayMakerFSM[] fsms = Object.FindObjectsOfType<PlayMakerFSM>(true);
+            PlayMakerFSM[] fsms = UnityEngine.Object.FindObjectsOfType<PlayMakerFSM>(true);
             for (int i = 0; i < fsms.Length; i++)
             {
                 PlayMakerFSM fsm = fsms[i];
@@ -69,6 +78,14 @@ namespace ItemSense.Game
         {
             _seenIds.Clear();
 
+            int registryVersion = ItemSenseRegistry.Version;
+            if (registryVersion != _lastRegistryVersion)
+            {
+                _itemCache.Clear();
+                _skippedIds.Clear();
+                _lastRegistryVersion = registryVersion;
+            }
+
             int count = Physics.OverlapSphereNonAlloc(
                 origin,
                 radius,
@@ -89,6 +106,14 @@ namespace ItemSense.Game
 
             GameObject heldItem = _heldItemVar != null ? _heldItemVar.Value : null;
             bool ignoreBolted = SenseConfig.IgnoreBoltedVehicleParts.Value;
+            bool hasRegisteredObjects = ItemSenseRegistry.HasRegisteredObjects;
+            bool hasIgnoredItems = ItemSenseRegistry.HasIgnoredItems;
+            bool hasNameRules = ItemSenseRegistry.HasNameRules;
+            bool hasClassifiers = ItemSenseRegistry.HasClassifiers;
+            if (hasClassifiers)
+            {
+                ItemSenseRegistry.CopyClassifiers(_classifiersScratch);
+            }
 
             for (int i = 0; i < count; i++)
             {
@@ -111,32 +136,126 @@ namespace ItemSense.Game
                     continue;
                 }
 
-                if (heldItem && (root == heldItem || root.transform.IsChildOf(heldItem.transform)))
+                RegisteredObjectRule objectRule = null;
+                if (hasRegisteredObjects)
                 {
-                    continue;
+                    ItemSenseRegistry.TryGetObject(id, out objectRule);
                 }
 
-                if (ignoreBolted && ItemClassifier.IsBoltedVehiclePart(root.tag))
+                TryAddCandidate(root, id, heldItem, ignoreBolted, objectRule, hasIgnoredItems, hasNameRules, hasClassifiers, results);
+            }
+
+            // Include live objects registered through ItemSenseApi even if they are not on layer 9.
+            if (hasRegisteredObjects)
+            {
+                ItemSenseRegistry.CopyRegisteredObjects(_registeredObjectsScratch, _staleObjectIdsScratch);
+                float radiusSqr = radius * radius;
+
+                for (int i = 0; i < _registeredObjectsScratch.Count; i++)
                 {
-                    continue;
+                    RegisteredObjectRule rule = _registeredObjectsScratch[i];
+                    GameObject target = rule.Target;
+                    if (!target || !target.activeInHierarchy)
+                    {
+                        continue;
+                    }
+
+                    if ((target.transform.position - origin).sqrMagnitude > radiusSqr)
+                    {
+                        continue;
+                    }
+
+                    int id = target.GetInstanceID();
+                    if (!_seenIds.Add(id))
+                    {
+                        continue;
+                    }
+
+                    TryAddCandidate(target, id, heldItem, ignoreBolted, rule, hasIgnoredItems, hasNameRules, hasClassifiers, results);
                 }
 
-                // Reuse metadata for items already seen during the current pulse so rescans stay cheap.
-                if (_itemCache.TryGetValue(id, out SenseItem cached) && cached.GameObject)
-                {
-                    cached.Color = SenseConfig.GetCategoryColor(cached.Category);
-                    cached.ScanDistance = Vector3.Distance(origin, cached.Transform.position);
-                    results.Add(cached);
-                    continue;
-                }
+                _registeredObjectsScratch.Clear();
+                _staleObjectIdsScratch.Clear();
+            }
 
-                Renderer[] renderers = root.GetComponentsInChildren<Renderer>(false);
-                if (renderers == null || renderers.Length == 0)
-                {
-                    continue;
-                }
+            _classifiersScratch.Clear();
+            _fsmNameScratch.Clear();
+            _seenIds.Clear();
+        }
 
-                PlayMakerFSM[] fsms = root.GetComponents<PlayMakerFSM>();
+        private void TryAddCandidate(
+            GameObject root,
+            int id,
+            GameObject heldItem,
+            bool ignoreBolted,
+            RegisteredObjectRule objectRule,
+            bool hasIgnoredItems,
+            bool hasNameRules,
+            bool hasClassifiers,
+            List<SenseItem> results)
+        {
+            if (heldItem && (root == heldItem || root.transform.IsChildOf(heldItem.transform)))
+            {
+                return;
+            }
+
+            if (objectRule == null && ignoreBolted && ItemClassifier.IsBoltedVehiclePart(root.tag))
+            {
+                return;
+            }
+
+            // Reuse metadata for items already seen during the current pulse so rescans stay cheap.
+            if (_itemCache.TryGetValue(id, out SenseItem cached) && cached.GameObject)
+            {
+                cached.Color = SenseConfig.GetCategoryColor(cached.Category);
+                results.Add(cached);
+                return;
+            }
+
+            if (_skippedIds.Contains(id))
+            {
+                return;
+            }
+
+            if (objectRule == null && hasIgnoredItems && ItemSenseRegistry.IsIgnored(root.name))
+            {
+                _skippedIds.Add(id);
+                return;
+            }
+
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(false);
+            if (renderers == null || renderers.Length == 0)
+            {
+                _skippedIds.Add(id);
+                return;
+            }
+
+            PlayMakerFSM[] fsms = null;
+            string displayName = objectRule?.DisplayName;
+            SenseCategory category;
+
+            if (objectRule != null)
+            {
+                category = objectRule.Category;
+            }
+            else if (TryEvaluateClassifiers(root, hasClassifiers, out category, out bool ignored))
+            {
+                if (ignored)
+                {
+                    _skippedIds.Add(id);
+                    return;
+                }
+            }
+            else if (hasNameRules && ItemSenseRegistry.TryMatchName(root.name, out category, out string apiDisplayName))
+            {
+                if (string.IsNullOrEmpty(displayName))
+                {
+                    displayName = apiDisplayName;
+                }
+            }
+            else
+            {
+                fsms = root.GetComponents<PlayMakerFSM>();
                 _fsmNameScratch.Clear();
                 if (fsms != null)
                 {
@@ -149,28 +268,137 @@ namespace ItemSense.Game
                     }
                 }
 
-                SenseCategory category = ItemClassifier.Classify(root.tag, _fsmNameScratch, root.name);
-                string displayName = ItemNameReader.ReadDisplayName(root, fsms);
-                float dist = Vector3.Distance(origin, root.transform.position);
-
-                var item = new SenseItem
+                if (string.IsNullOrEmpty(displayName))
                 {
-                    GameObject = root,
-                    Transform = root.transform,
-                    Renderers = renderers,
-                    DisplayName = displayName,
-                    Category = category,
-                    Color = SenseConfig.GetCategoryColor(category),
-                    ScanDistance = dist,
-                    DiscoveredAt = -1f
-                };
+                    displayName = ItemNameReader.ReadDisplayName(root, fsms);
+                }
 
-                _itemCache[id] = item;
-                results.Add(item);
+                category = ItemClassifier.Classify(root.tag, _fsmNameScratch, root.name, displayName);
+                if (category == SenseCategory.General)
+                {
+                    category = ClassifyFromCustomScripts(root, displayName);
+                }
             }
 
-            _fsmNameScratch.Clear();
-            _seenIds.Clear();
+            if (string.IsNullOrEmpty(displayName))
+            {
+                if (fsms == null)
+                {
+                    fsms = root.GetComponents<PlayMakerFSM>();
+                }
+
+                displayName = ItemNameReader.ReadDisplayName(root, fsms);
+            }
+
+            var item = new SenseItem
+            {
+                GameObject = root,
+                Transform = root.transform,
+                Renderers = renderers,
+                DisplayName = displayName,
+                Category = category,
+                Color = SenseConfig.GetCategoryColor(category),
+                DiscoveredAt = -1f
+            };
+
+            _itemCache[id] = item;
+            results.Add(item);
+        }
+
+        private bool TryEvaluateClassifiers(
+            GameObject root,
+            bool hasClassifiers,
+            out SenseCategory category,
+            out bool ignored)
+        {
+            category = SenseCategory.General;
+            ignored = false;
+
+            if (!hasClassifiers || _classifiersScratch.Count == 0)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _classifiersScratch.Count; i++)
+            {
+                Func<GameObject, string> classifier = _classifiersScratch[i];
+                if (classifier == null)
+                {
+                    continue;
+                }
+
+                string result;
+                try
+                {
+                    result = classifier(root);
+                }
+                catch (Exception ex)
+                {
+                    ItemSenseRegistry.UnregisterClassifier(classifier);
+                    _classifiersScratch[i] = null;
+                    Plugin.Log?.LogWarning($"Removed custom ItemSenseApi classifier after exception: {ex.Message}");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(result))
+                {
+                    continue;
+                }
+
+                if (ItemSenseRegistry.IsIgnoreToken(result))
+                {
+                    ignored = true;
+                    return true;
+                }
+
+                if (ItemSenseRegistry.TryParseGroup(result, out category))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Only runs once on cache miss for items that fell all the way through to General.
+        private SenseCategory ClassifyFromCustomScripts(GameObject root, string displayName)
+        {
+            _behaviourScratch.Clear();
+            _scriptHintScratch.Clear();
+            root.GetComponents(_behaviourScratch);
+
+            for (int i = 0; i < _behaviourScratch.Count; i++)
+            {
+                MonoBehaviour mb = _behaviourScratch[i];
+                if (!mb)
+                {
+                    continue;
+                }
+
+                Type type = mb.GetType();
+                string ns = type.Namespace;
+                if (!string.IsNullOrEmpty(ns)
+                    && (ns.StartsWith("UnityEngine", StringComparison.Ordinal)
+                        || ns.StartsWith("HutongGames", StringComparison.Ordinal)
+                        || ns.StartsWith("TMPro", StringComparison.Ordinal)
+                        || ns.StartsWith("ItemSense", StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                _scriptHintScratch.Add(type.Name);
+            }
+
+            _behaviourScratch.Clear();
+            if (_scriptHintScratch.Count == 0)
+            {
+                return SenseCategory.General;
+            }
+
+            // Pass object and display names so skip tokens (empty, explode, trophy) still apply.
+            SenseCategory loose = ItemClassifier.ClassifyLoose(root.name, displayName, null, _scriptHintScratch);
+            _scriptHintScratch.Clear();
+            return loose;
         }
 
         public bool IsItemStillValid(SenseItem item)
@@ -186,7 +414,9 @@ namespace ItemSense.Game
                 return false;
             }
 
-            if (SenseConfig.IgnoreBoltedVehicleParts.Value && ItemClassifier.IsBoltedVehiclePart(item.GameObject.tag))
+            if (SenseConfig.IgnoreBoltedVehicleParts.Value
+                && ItemClassifier.IsBoltedVehiclePart(item.GameObject.tag)
+                && (!ItemSenseRegistry.HasRegisteredObjects || !ItemSenseRegistry.TryGetObject(item.GameObject.GetInstanceID(), out _)))
             {
                 return false;
             }
@@ -199,6 +429,12 @@ namespace ItemSense.Game
             _seenIds.Clear();
             _fsmNameScratch.Clear();
             _itemCache.Clear();
+            _skippedIds.Clear();
+            _registeredObjectsScratch.Clear();
+            _staleObjectIdsScratch.Clear();
+            _classifiersScratch.Clear();
+            _behaviourScratch.Clear();
+            _scriptHintScratch.Clear();
         }
 
         private static GameObject ResolveItemRoot(GameObject go)

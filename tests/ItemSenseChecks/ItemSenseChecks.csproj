@@ -8,9 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\src\Core\ItemSenseRegistry.cs" Link="ItemSenseRegistry.cs" />
     <Compile Include="..\..\src\Core\SenseCategory.cs" Link="SenseCategory.cs" />
     <Compile Include="..\..\src\Core\SenseMath.cs" Link="SenseMath.cs" />
     <Compile Include="..\..\src\Game\ItemClassifier.cs" Link="ItemClassifier.cs" />
+    <Compile Include="..\..\src\ItemSenseApi.cs" Link="ItemSenseApi.cs" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedPath)\UnityEngine.CoreModule.dll" />
   </ItemGroup>
 </Project>

@@ -3,7 +3,7 @@
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>ItemSense</AssemblyName>
     <RootNamespace>ItemSense</RootNamespace>
-    <Version>0.1.8</Version>
+    <Version>0.1.11</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <Optimize>true</Optimize>
@@ -12,6 +12,7 @@
     <Deterministic>true</Deterministic>
     <DefaultItemExcludes>$(DefaultItemExcludes);tests\**;tools\**</DefaultItemExcludes>
     <GameManagedPath Condition="'$(GameManagedPath)' == ''">C:\Steam Games\steamapps\common\Apocalypter\Apocalypter_Data\Managed</GameManagedPath>
+    <BepInExPath Condition="'$(BepInExPath)' == '' and Exists('$(GameManagedPath)\..\..\BepInEx\core\BepInEx.dll')">$(GameManagedPath)\..\..\BepInEx\core\BepInEx.dll</BepInExPath>
     <BepInExPath Condition="'$(BepInExPath)' == ''">$(USERPROFILE)\.nuget\packages\bepinex.baselib\5.4.21\lib\net35\BepInEx.dll</BepInExPath>
   </PropertyGroup>
 

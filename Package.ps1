@@ -1,5 +1,6 @@
 param(
     [string]$GameManagedPath = 'C:\Steam Games\steamapps\common\Apocalypter\Apocalypter_Data\Managed',
+    [string]$BepInExPath = '',
     [string]$OutputDir = (Join-Path $PSScriptRoot 'artifacts')
 )
 
@@ -10,7 +11,9 @@ if (-not $version) { throw 'Could not read PluginVersion from src/Plugin.cs' }
 $zipPath = Join-Path $OutputDir "ItemSense-$version.zip"
 if (Test-Path $zipPath) { throw "$zipPath already exists. Raise the version first." }
 
-dotnet build (Join-Path $PSScriptRoot 'ItemSense.csproj') -c Release "-p:GameManagedPath=$GameManagedPath"
+$buildArgs = @('build', (Join-Path $PSScriptRoot 'ItemSense.csproj'), '-c', 'Release', "-p:GameManagedPath=$GameManagedPath")
+if ($BepInExPath) { $buildArgs += "-p:BepInExPath=$BepInExPath" }
+& dotnet @buildArgs
 if ($LASTEXITCODE) { throw 'Build failed' }
 dotnet run --project (Join-Path $PSScriptRoot 'tests/ItemSenseChecks') -c Release "-p:GameManagedPath=$GameManagedPath"
 if ($LASTEXITCODE) { throw 'Checks failed' }

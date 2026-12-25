@@ -34,10 +34,16 @@ namespace ItemSense.Core
             return -(reach / speed) * (float)Math.Log(1f - distance / reach);
         }
 
-        // Until the front has dissolved and the glow it left behind has faded.
+        // Capped so the wave always travels far enough to light items at the edge of the scan fully.
+        public static float WaveFadeWidth(float width, float scanRadius)
+        {
+            return Math.Min(width, scanRadius * 0.5f);
+        }
+
+        // Until the front has dissolved, its echo rings have followed (0.86 s) and the glow has faded.
         public static float WaveVisibleSeconds(float speed, float reach, float trailSeconds)
         {
-            return WaveArrivalSeconds(reach * 0.95f, speed, reach) + trailSeconds * 1.5f;
+            return WaveArrivalSeconds(reach * 0.95f, speed, reach) + Math.Max(trailSeconds * 1.5f, 1f);
         }
 
         public static float ComputeWaveAlpha(

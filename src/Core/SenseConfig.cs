@@ -82,11 +82,11 @@ namespace ItemSense.Core
             Radius = config.Bind("Pulse", "Scan radius (meters)", 10f,
                 new ConfigDescription("Maximum distance from the player scanned when pulsing.",
                     new AcceptableValueRange<float>(5f, 60f)));
-            WaveSpeed = config.Bind("Pulse", "Wave speed (m/s)", 28f,
+            WaveSpeed = config.Bind("Pulse", "Wave speed (m/s)", 35f,
                 new ConfigDescription("How fast the pulse ring launches. It slows down as it travels outward.",
                     new AcceptableValueRange<float>(8f, 100f)));
             WaveFadeWidth = config.Bind("Pulse", "Wave fade width (meters)", 3.5f,
-                new ConfigDescription("Softness of the leading edge as the pulse sweeps over an item.",
+                new ConfigDescription("Softness of the leading edge as the pulse sweeps over an item. Uses at most half the scan radius.",
                     new AcceptableValueRange<float>(0.5f, 12f)));
             HoldDuration = config.Bind("Pulse", "Hold duration (seconds)", 4.5f,
                 new ConfigDescription("How long highlighted items stay visible before fading out.",
