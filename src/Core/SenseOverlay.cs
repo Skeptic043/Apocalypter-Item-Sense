@@ -37,12 +37,28 @@ namespace ItemSense.Core
             public string Text;
         }
 
+        private const float ToastFadeInSeconds = 0.08f;
+        private const float ToastHoldSeconds = 1.6f;
+        private const float ToastFadeOutSeconds = 0.45f;
+
         private GameObject _canvasGo;
         private RectTransform _canvasRect;
         private Font _font;
+        private Font _hudFont;
+        private bool _hudFontIsGameFont;
         private readonly List<MarkerWidget> _pool = new List<MarkerWidget>(32);
         private readonly List<LabelCandidate> _candidates = new List<LabelCandidate>(64);
         private LabelRect[] _layoutRects = new LabelRect[64];
+
+        private RectTransform _toastRect;
+        private Image _toastBg;
+        private Image _toastAccent;
+        private Text _toastText;
+        private Shadow _toastShadow;
+        private Color _toastAccentColor = Color.white;
+        private float _toastElapsed;
+        private bool _toastActive;
+        private bool _markersVisible;
 
         public void EnsureCreated()
         {
@@ -66,11 +82,81 @@ namespace ItemSense.Core
 
             _canvasGo.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             _canvasRect = _canvasGo.GetComponent<RectTransform>();
+            CreateToastWidget();
             _canvasGo.SetActive(false);
         }
 
-        public void HideAll()
+        public void ShowModeToast(string message, Color accentColor)
         {
+            EnsureCreated();
+            EnsureGameHudFont();
+
+            if (_toastText && _hudFont && _toastText.font != _hudFont)
+            {
+                _toastText.font = _hudFont;
+            }
+
+            _toastAccentColor = accentColor;
+            _toastElapsed = 0f;
+            _toastActive = true;
+
+            if (_toastText)
+            {
+                _toastText.text = message;
+                float width = Mathf.Clamp(_toastText.preferredWidth + 40f, 180f, 640f);
+                _toastRect.sizeDelta = new Vector2(width, 46f);
+            }
+
+            if (!_canvasGo.activeSelf)
+            {
+                _canvasGo.SetActive(true);
+            }
+
+            if (_toastRect && !_toastRect.gameObject.activeSelf)
+            {
+                _toastRect.gameObject.SetActive(true);
+            }
+
+            ApplyToastAlpha(0.01f);
+        }
+
+        public void UpdateToast(float dt)
+        {
+            if (!_toastActive)
+            {
+                return;
+            }
+
+            _toastElapsed += dt;
+            float total = ToastFadeInSeconds + ToastHoldSeconds + ToastFadeOutSeconds;
+            if (_toastElapsed >= total)
+            {
+                HideToast();
+                return;
+            }
+
+            float alpha;
+            if (_toastElapsed < ToastFadeInSeconds)
+            {
+                float t = SenseMath.Clamp01(_toastElapsed / ToastFadeInSeconds);
+                alpha = t * t * (3f - 2f * t);
+            }
+            else if (_toastElapsed < ToastFadeInSeconds + ToastHoldSeconds)
+            {
+                alpha = 1f;
+            }
+            else
+            {
+                float t = SenseMath.Clamp01(1f - (_toastElapsed - ToastFadeInSeconds - ToastHoldSeconds) / ToastFadeOutSeconds);
+                alpha = t * t * (3f - 2f * t);
+            }
+
+            ApplyToastAlpha(alpha);
+        }
+
+        public void HideMarkers()
+        {
+            _markersVisible = false;
             if (!_canvasGo)
             {
                 return;
@@ -84,10 +170,16 @@ namespace ItemSense.Core
                 }
             }
 
-            if (_canvasGo.activeSelf)
+            if (!_toastActive && _canvasGo.activeSelf)
             {
                 _canvasGo.SetActive(false);
             }
+        }
+
+        public void HideAll()
+        {
+            HideToast();
+            HideMarkers();
         }
 
         public void Render(
@@ -101,11 +193,12 @@ namespace ItemSense.Core
             bool showLines = showLabels && SenseConfig.ShowLeaderLines.Value;
             if (!showLabels || !cam || items.Count == 0)
             {
-                HideAll();
+                HideMarkers();
                 return;
             }
 
             EnsureCreated();
+            _markersVisible = true;
             if (!_canvasGo.activeSelf)
             {
                 _canvasGo.SetActive(true);
@@ -223,7 +316,7 @@ namespace ItemSense.Core
 
             if (_candidates.Count == 0)
             {
-                HideUnused(0);
+                HideMarkers();
                 return;
             }
 
@@ -353,12 +446,134 @@ namespace ItemSense.Core
         {
             _pool.Clear();
             _candidates.Clear();
+            _toastActive = false;
+            _markersVisible = false;
+            _toastRect = null;
+            _toastBg = null;
+            _toastAccent = null;
+            _toastText = null;
+            _toastShadow = null;
             if (_canvasGo)
             {
                 UnityEngine.Object.Destroy(_canvasGo);
                 _canvasGo = null;
                 _canvasRect = null;
             }
+        }
+
+        private void HideToast()
+        {
+            _toastActive = false;
+            _toastElapsed = 0f;
+            if (_toastRect && _toastRect.gameObject.activeSelf)
+            {
+                _toastRect.gameObject.SetActive(false);
+            }
+
+            if (!_markersVisible && _canvasGo && _canvasGo.activeSelf)
+            {
+                _canvasGo.SetActive(false);
+            }
+        }
+
+        private void ApplyToastAlpha(float alpha)
+        {
+            if (_toastBg)
+            {
+                _toastBg.color = new Color(0.05f, 0.06f, 0.08f, 0.80f * alpha);
+            }
+
+            if (_toastAccent)
+            {
+                _toastAccent.color = new Color(_toastAccentColor.r, _toastAccentColor.g, _toastAccentColor.b, 0.95f * alpha);
+            }
+
+            if (_toastText)
+            {
+                _toastText.color = new Color(0.96f, 0.97f, 0.98f, alpha);
+            }
+
+            if (_toastShadow)
+            {
+                _toastShadow.effectColor = new Color(0f, 0f, 0f, 0.85f * alpha);
+            }
+        }
+
+        private void EnsureGameHudFont()
+        {
+            if (_hudFontIsGameFont && _hudFont)
+            {
+                return;
+            }
+
+            Font[] fonts = Resources.FindObjectsOfTypeAll<Font>();
+            for (int i = 0; i < fonts.Length; i++)
+            {
+                Font f = fonts[i];
+                if (f && f.name.IndexOf("Helveticrap", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    _hudFont = f;
+                    _hudFontIsGameFont = true;
+                    return;
+                }
+            }
+
+            if (!_hudFont)
+            {
+                _hudFont = _font;
+            }
+        }
+
+        private void CreateToastWidget()
+        {
+            var toastGo = new GameObject("ModeToast")
+            {
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            _toastRect = toastGo.AddComponent<RectTransform>();
+            _toastRect.SetParent(_canvasRect, false);
+            _toastRect.anchorMin = new Vector2(0.5f, 1f);
+            _toastRect.anchorMax = new Vector2(0.5f, 1f);
+            _toastRect.pivot = new Vector2(0.5f, 1f);
+            _toastRect.anchoredPosition = new Vector2(0f, -42f);
+            _toastRect.sizeDelta = new Vector2(280f, 46f);
+
+            _toastBg = toastGo.AddComponent<Image>();
+            _toastBg.raycastTarget = false;
+
+            var accentGo = new GameObject("AccentBar");
+            RectTransform accentRect = accentGo.AddComponent<RectTransform>();
+            accentRect.SetParent(_toastRect, false);
+            accentRect.anchorMin = new Vector2(0f, 0f);
+            accentRect.anchorMax = new Vector2(1f, 0f);
+            accentRect.pivot = new Vector2(0.5f, 0f);
+            accentRect.anchoredPosition = Vector2.zero;
+            accentRect.sizeDelta = new Vector2(0f, 3f);
+            _toastAccent = accentGo.AddComponent<Image>();
+            _toastAccent.raycastTarget = false;
+
+            var textGo = new GameObject("ToastText");
+            RectTransform textRect = textGo.AddComponent<RectTransform>();
+            textRect.SetParent(_toastRect, false);
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(14f, 4f);
+            textRect.offsetMax = new Vector2(-14f, -2f);
+
+            EnsureGameHudFont();
+            _toastText = textGo.AddComponent<Text>();
+            _toastText.font = _hudFont;
+            _toastText.fontSize = 24;
+            _toastText.alignment = TextAnchor.MiddleCenter;
+            _toastText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _toastText.verticalOverflow = VerticalWrapMode.Overflow;
+            _toastText.supportRichText = false;
+            _toastText.raycastTarget = false;
+
+            _toastShadow = textGo.AddComponent<Shadow>();
+            _toastShadow.effectDistance = new Vector2(2f, -2f);
+
+            toastGo.SetActive(false);
         }
 
         private MarkerWidget GetOrCreateWidget(int index)

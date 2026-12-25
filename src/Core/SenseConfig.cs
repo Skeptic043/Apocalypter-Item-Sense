@@ -7,8 +7,10 @@ namespace ItemSense.Core
 {
     internal static class SenseConfig
     {
+        public static ConfigEntry<bool> Apocasetter;
         public static ConfigEntry<bool> Enabled;
         public static ConfigEntry<KeyboardShortcut> PulseKey;
+        public static ConfigEntry<KeyboardShortcut> FilterCycleKey;
 
         public static ConfigEntry<float> Radius;
         public static ConfigEntry<float> WaveSpeed;
@@ -74,10 +76,14 @@ namespace ItemSense.Core
 
         public static void Bind(ConfigFile config)
         {
+            Apocasetter = config.Bind("General", "Apocasetter", true,
+                "Show in the Apocasetter Mods menu.");
             Enabled = config.Bind("General", "Enabled", true,
                 "Enable Item Sense. Turn off to immediately clear any active pulse.");
             PulseKey = config.Bind("General", "Pulse shortcut", new KeyboardShortcut(KeyCode.I),
-                "Press a key or key combo to rebind the Item Sense pulse.");
+                "Press a key or key combination to rebind the Item Sense pulse.");
+            FilterCycleKey = config.Bind("General", "Filter cycle shortcut", new KeyboardShortcut(KeyCode.I, KeyCode.LeftAlt),
+                "Press a key or key combination to cycle between scanning all items and scanning a single category.");
 
             Radius = config.Bind("Pulse", "Scan radius (meters)", 10f,
                 new ConfigDescription("Maximum distance from the player scanned when pulsing.",
@@ -234,7 +240,16 @@ namespace ItemSense.Core
         // because BepInEx 5 blocks KeyboardShortcut.IsDown() whenever any other key (such as WASD) is held.
         public static bool IsTriggerDown()
         {
-            KeyboardShortcut shortcut = PulseKey.Value;
+            return IsShortcutDown(PulseKey.Value);
+        }
+
+        public static bool IsFilterCycleDown()
+        {
+            return IsShortcutDown(FilterCycleKey.Value);
+        }
+
+        public static bool IsShortcutDown(KeyboardShortcut shortcut)
+        {
             if (shortcut.MainKey == KeyCode.None || !Input.GetKeyDown(shortcut.MainKey))
             {
                 return false;

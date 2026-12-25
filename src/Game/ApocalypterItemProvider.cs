@@ -60,13 +60,14 @@ namespace ItemSense.Game
                 return true;
             }
 
-            if (Time.timeScale <= 0.001f)
+            bool settingsOpen = ConfigManagerBridge.IsOpen();
+            if (Time.timeScale <= 0.001f && !settingsOpen)
             {
                 return true;
             }
 
-            // Allow BepInEx Configuration Manager (F1) to stay open while adjusting live settings.
-            if (Cursor.visible && Cursor.lockState != CursorLockMode.Locked && !ConfigManagerBridge.IsOpen())
+            // Allow BepInEx Configuration Manager (F1) or Apocasetter (F6) to stay open while adjusting live settings.
+            if (Cursor.visible && Cursor.lockState != CursorLockMode.Locked && !settingsOpen)
             {
                 return true;
             }

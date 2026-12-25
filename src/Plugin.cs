@@ -13,7 +13,7 @@ namespace ItemSense
     {
         public const string PluginGuid = "com.skeptic043.apocalypter.itemsense";
         public const string PluginName = "Item Sense";
-        public const string PluginVersion = "0.2.2";
+        public const string PluginVersion = "0.2.3";
 
         internal static ManualLogSource Log { get; private set; }
 

@@ -25,6 +25,7 @@ namespace ItemSense.Core
 
         private bool _pulseActive;
         private bool _hasRenderOrigin;
+        private SenseCategory? _activeFilter;
         private float _pulseElapsed;
         private float _pulseMaxRadius;
         private Vector3 _pulseOrigin;
@@ -57,11 +58,21 @@ namespace ItemSense.Core
                     EndPulse(startCooldown: false);
                 }
 
+                _overlay.UpdateToast(dt);
                 return;
             }
 
+            _overlay.UpdateToast(dt);
+
             bool configOpen = ConfigManagerBridge.IsOpen();
-            if (!_pulseActive && !configOpen && _cooldownRemaining <= 0f && SenseConfig.IsTriggerDown())
+            bool filterCycled = false;
+            if (!configOpen && SenseConfig.IsFilterCycleDown())
+            {
+                CycleFilter();
+                filterCycled = true;
+            }
+
+            if (!filterCycled && !_pulseActive && !configOpen && _cooldownRemaining <= 0f && SenseConfig.IsTriggerDown())
             {
                 StartPulse();
             }
@@ -159,7 +170,7 @@ namespace ItemSense.Core
             for (int i = 0; i < _activeItems.Count; i++)
             {
                 SenseItem item = _activeItems[i];
-                if (!SenseConfig.IsCategoryEnabled(item.Category))
+                if (!IsCategoryVisible(item.Category))
                 {
                     _alphas[i] = 0f;
                     _camDistances[i] = float.MaxValue;
@@ -222,6 +233,11 @@ namespace ItemSense.Core
                 _activeItems[i].Color = SenseConfig.GetCategoryColor(_activeItems[i].Category);
             }
 
+            if (_activeFilter.HasValue && !SenseConfig.IsCategoryEnabled(_activeFilter.Value))
+            {
+                _activeFilter = null;
+            }
+
             if (!SenseConfig.Enabled.Value && _pulseActive)
             {
                 EndPulse(startCooldown: false);
@@ -235,6 +251,8 @@ namespace ItemSense.Core
         public void Reset()
         {
             EndPulse(startCooldown: false);
+            _overlay.HideAll();
+            _activeFilter = null;
             _cooldownRemaining = 0f;
             _provider.Reset();
         }
@@ -307,6 +325,30 @@ namespace ItemSense.Core
             _log?.LogDebug($"Pulse started: found {_activeItems.Count} items within {_pulseMaxRadius:0.#} m.");
         }
 
+        private bool IsCategoryVisible(SenseCategory category)
+        {
+            if (!SenseConfig.IsCategoryEnabled(category))
+            {
+                return false;
+            }
+
+            return !_activeFilter.HasValue || _activeFilter.Value == category;
+        }
+
+        private void CycleFilter()
+        {
+            _activeFilter = SenseCategoryInfo.NextFilter(_activeFilter, SenseConfig.IsCategoryEnabled);
+            if (_activeFilter.HasValue)
+            {
+                string groupName = SenseCategoryInfo.GetDisplayName(_activeFilter.Value).ToUpperInvariant();
+                _overlay.ShowModeToast($"ITEM SENSE: {groupName}", SenseConfig.GetCategoryColor(_activeFilter.Value));
+            }
+            else
+            {
+                _overlay.ShowModeToast("ITEM SENSE: ALL", Color.white);
+            }
+        }
+
         private void EndPulse(bool startCooldown)
         {
             _pulseActive = false;
@@ -316,7 +358,7 @@ namespace ItemSense.Core
             _activeItems.Clear();
             _provider.Reset();
             _outlineRenderer.Detach();
-            _overlay.HideAll();
+            _overlay.HideMarkers();
             _audio.Stop();
 
             if (startCooldown)

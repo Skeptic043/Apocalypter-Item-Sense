@@ -22,6 +22,7 @@ internal static class Program
         CheckItemGroups();
         CheckLooseDetection();
         CheckPublicApi();
+        CheckFilterCycle();
 
         if (_failures > 0)
         {
@@ -304,6 +305,31 @@ internal static class Program
         AssertTrue(!ItemSenseRegistry.HasClassifiers, "HasClassifiers false after unregister");
 
         ItemSenseRegistry.ClearForTests();
+    }
+
+    private static void CheckFilterCycle()
+    {
+        // Full cycle through all 12 categories returns to All (null).
+        SenseCategory? current = null;
+        var visited = new List<SenseCategory>();
+        for (int i = 0; i < 12; i++)
+        {
+            current = SenseCategoryInfo.NextFilter(current, _ => true);
+            AssertTrue(current.HasValue, $"cycle step {i} should return a category");
+            visited.Add(current.Value);
+            AssertTrue(!string.IsNullOrWhiteSpace(SenseCategoryInfo.GetDisplayName(current.Value)), $"display name for {current.Value}");
+        }
+        AssertEqual(12, visited.Count, "cycles all 12 groups");
+        AssertEqual(SenseCategory.Weapon, visited[0], "first cycled group is Weapons");
+        AssertEqual(SenseCategory.General, visited[11], "last cycled group is General");
+        AssertTrue(!SenseCategoryInfo.NextFilter(current, _ => true).HasValue, "wraps back to All (null)");
+
+        // Skips disabled categories and handles all-disabled safely.
+        Func<SenseCategory, bool> onlyMedAndAmmo = c => c == SenseCategory.Ammo || c == SenseCategory.Medical;
+        AssertEqual(SenseCategory.Ammo, SenseCategoryInfo.NextFilter(null, onlyMedAndAmmo).Value, "skips disabled to Ammo");
+        AssertEqual(SenseCategory.Medical, SenseCategoryInfo.NextFilter(SenseCategory.Ammo, onlyMedAndAmmo).Value, "skips disabled to Medical");
+        AssertTrue(!SenseCategoryInfo.NextFilter(SenseCategory.Medical, onlyMedAndAmmo).HasValue, "wraps to All after last enabled");
+        AssertTrue(!SenseCategoryInfo.NextFilter(null, _ => false).HasValue, "all disabled stays All");
     }
 
     private static void AssertTrue(bool cond, string label)

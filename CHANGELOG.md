@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+### New
+- Added [Apocasetter](https://github.com/Wad67/Apocasetter) support so Item Sense appears in its Mods menu and stays visible while editing settings
+- `Filter cycle shortcut` (default `LeftAlt+I`) to cycle between scanning all items and scanning a single group, with a top-of-screen mode popup (thanks jack_c on Discord for the suggestion)
+
 ## 0.2.2
 
 ### Initial Release

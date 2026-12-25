@@ -12,7 +12,7 @@ Send out a scan pulse that outlines loose items around you in Apocalypter, with 
 
 ## How it works
 
-Press `I` by default to pulse. A wave sweeps outward from you, and items light up as it reaches them. They stay outlined for a few seconds and then fade, and items you walk up to while the pulse is active are detected as well. The item in your hands and parts bolted to a vehicle are left out.
+Press `I` by default to pulse. A wave sweeps outward from you, and items light up as it reaches them. They stay outlined for a few seconds and then fade, and items you walk up to while the pulse is active are detected as well. The item in your hands and parts bolted to a vehicle are left out. Press `LeftAlt+I` to cycle between scanning all items and scanning a single group.
 
 ![Color-coded item outlines and labels in Apocalypter](https://raw.githubusercontent.com/Skeptic043/Apocalypter-Item-Sense/main/assets/item-sense-banner.png)
 
@@ -33,14 +33,16 @@ Press `I` by default to pulse. A wave sweeps outward from you, and items light u
 
 ## Configuration
 
-Settings are in `BepInEx/config/com.skeptic043.apocalypter.itemsense.cfg` after the first launch, or in game with the BepInEx 5 version of [BepInEx Configuration Manager](https://github.com/BepInEx/BepInEx.ConfigurationManager).
+Settings are in `BepInEx/config/com.skeptic043.apocalypter.itemsense.cfg` after the first launch, or in game with [Apocasetter](https://github.com/Wad67/Apocasetter) or the BepInEx 5 version of [BepInEx Configuration Manager](https://github.com/BepInEx/BepInEx.ConfigurationManager).
 
 Every group has its own color under `Colors` and can be turned off under `Categories`.
 
 | Setting | Default | Options |
 | --- | --- | --- |
+| `Apocasetter` | `true` | Shows Item Sense in the Apocasetter Mods menu |
 | `Enabled` | `true` | Turns the mod on or off |
 | `Pulse shortcut` | `I` | Key or key combination that sends a pulse |
+| `Filter cycle shortcut` | `LeftAlt+I` | Key or key combination that cycles between scanning all items and scanning a single group |
 | `Scan radius (meters)` | `10` | How far away items are found, from 5 to 60 |
 | `Wave speed (m/s)` | `35` | How fast the wave launches, from 8 to 100. It slows down as it travels |
 | `Wave fade width (meters)` | `3.5` | How gradually items light up as the wave reaches them, from 0.5 to 12. Uses at most half the scan radius |
