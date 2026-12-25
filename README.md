@@ -10,7 +10,7 @@ Send out a scan pulse that outlines loose items around you in Apocalypter, with 
 
 ## How it works
 
-Press `I` to pulse. A wave sweeps outward from you, and items light up as it reaches them. They stay outlined for a few seconds and then fade, and items you walk up to while the pulse is active are picked up too. The item in your hands and parts bolted to a vehicle are left out.
+Press `I` by default to pulse. A wave sweeps outward from you, and items light up as it reaches them. They stay outlined for a few seconds and then fade, and items you walk up to while the pulse is active are detected as well. The item in your hands and parts bolted to a vehicle are left out.
 
 | Group | Color | Items |
 | --- | --- | --- |
