@@ -31,6 +31,8 @@ Press `I` by default to pulse. A wave sweeps outward from you, and items light u
 | Carcasses | Maroon | Animal, mutant and human bodies |
 | General | Gray | Everything else, such as plants and trophies |
 
+![Scan pulse and category filter cycling in Apocalypter](https://raw.githubusercontent.com/Skeptic043/Apocalypter-Item-Sense/main/assets/item-sense-categories.gif)
+
 ## Configuration
 
 Settings are in `BepInEx/config/com.skeptic043.apocalypter.itemsense.cfg` after the first launch, or in game with [Apocasetter](https://github.com/Wad67/Apocasetter) or the BepInEx 5 version of [BepInEx Configuration Manager](https://github.com/BepInEx/BepInEx.ConfigurationManager).

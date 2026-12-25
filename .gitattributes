@@ -1,3 +1,4 @@
 * text=auto
 *.bundle binary
 *.png binary
+*.gif binary
