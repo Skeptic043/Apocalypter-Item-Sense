@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.11
+## 0.2.0
 
 ### Initial Release
 - Send out a scan pulse that outlines loose items around you
