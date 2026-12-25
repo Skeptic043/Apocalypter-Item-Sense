@@ -2,6 +2,8 @@
 
 Send out a scan pulse that outlines loose items around you in Apocalypter, with a name, a distance and a color for each kind of item.
 
+![Item Sense](https://raw.githubusercontent.com/Skeptic043/Apocalypter-Item-Sense/main/assets/item-sense-title.png)
+
 ## Install
 
 1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) in your Apocalypter game folder, following its installation instructions.
@@ -11,6 +13,8 @@ Send out a scan pulse that outlines loose items around you in Apocalypter, with 
 ## How it works
 
 Press `I` by default to pulse. A wave sweeps outward from you, and items light up as it reaches them. They stay outlined for a few seconds and then fade, and items you walk up to while the pulse is active are detected as well. The item in your hands and parts bolted to a vehicle are left out.
+
+![Color-coded item outlines and labels in Apocalypter](https://raw.githubusercontent.com/Skeptic043/Apocalypter-Item-Sense/main/assets/item-sense-banner.png)
 
 | Group | Color | Items |
 | --- | --- | --- |
