@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+### Fixed
+- Item Sense no longer stops working after startup on default BepInEx 5 installs (`HideManagerGameObject = false`)
+- Scanning no longer stops working when another mod loads an additive scene
+
 ## 0.2.3
 
 ### New
